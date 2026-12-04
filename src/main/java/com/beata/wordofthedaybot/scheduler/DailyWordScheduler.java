@@ -20,7 +20,7 @@ public class DailyWordScheduler {
     private final DeliveryService deliveryService;
 
 //    @Scheduled(cron = "0 0 12 * * *", zone = "Europe/Moscow")
-    @Scheduled(cron = "*/10 * * * * *", zone = "Europe/Moscow")
+    @Scheduled(cron = "*/5 * * * * *", zone = "Europe/Moscow")
     public void sendDailyContent() {
         log.info("Daily word scheduler started");
         List<User> users = userService.getAllActiveUsers();

@@ -11,11 +11,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+
+import java.util.List;
 
 @Service
 @Slf4j
@@ -188,5 +196,75 @@ public class DeliveryService {
         } catch (TelegramApiException e) {
             log.warn("Failed to send Telegram notification to chat {}", chatId, e);
         }
+    }
+
+    public void answerCallbackQuery(String callbackQueryId) {
+        AnswerCallbackQuery response = AnswerCallbackQuery.builder()
+                .callbackQueryId(callbackQueryId)
+                .build();
+        try {
+            telegramClient.execute(response);
+        } catch (TelegramApiException e) {
+            log.warn("Failed to answer callback query {}", callbackQueryId, e);
+        }
+    }
+
+    public void sendWelcomeMessage(Long chatId) {
+        InlineKeyboardButton startButton = InlineKeyboardButton.builder()
+                .text("Начать")
+                .callbackData("REGISTER_USER")
+                .build();
+
+        InlineKeyboardMarkup keyboard = InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(startButton))
+                .build();
+
+        SendMessage response = SendMessage.builder()
+                .chatId(chatId)
+                .text("""
+                    Добро пожаловать в Word of the Day!
+
+                    Здесь ты будешь получать новое английское слово каждый день, изучать полезные выражения и проверять свои знания с помощью еженедельных тестов.
+                    Уровень слов: начальный (А1)
+                    
+                    Нажми кнопку ниже, чтобы начать!
+                    """)
+                .replyMarkup(keyboard)
+                .build();
+
+        try {
+            telegramClient.execute(response);
+        } catch (TelegramApiException e) {
+            log.error("Failed to send welcome message to chat {}", chatId, e);
+        }
+    }
+
+    public void setBotCommands() {
+        SetMyCommands commands = SetMyCommands.builder()
+                .commands(List.of(
+                                buildCommand("start", "Начать работу с ботом"),
+                                buildCommand("next", "Получить следующее слово"),
+                                buildCommand("progress", "Получить личную статистику прогресса"),
+                                buildCommand("stop", "Отключить рассылку"),
+                                buildCommand("review", "Повторить изученные слова")
+                        ))
+                .build();
+        try {
+            telegramClient.execute(commands);
+            log.info("Telegram bot commands have been registered");
+        } catch (TelegramApiException e) {
+            log.error("Failed to register Telegram bot commands", e);
+        }
+    }
+
+    private BotCommand buildCommand(String name, String description) {
+        return BotCommand.builder()
+                .command(name)
+                .description(description)
+                .build();
+    }
+
+    public void sendReviewMessage() {
+
     }
 }
